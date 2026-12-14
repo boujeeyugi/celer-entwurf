@@ -79,7 +79,7 @@ const CelerQuiz = (() => {
     else body = (step === 1 && !o.frame ? `<p class="quiz-q">${S.t}</p>` : '') + (S.s ? `<p class="q-sub">${S.s}</p>` : '') + S.g.map(g => group(g, d)).join('') + (step === 1 && d.detail ? `<div class="q-group"><p class="quiz-q">Dachfoto und Stromrechnung</p>${uploads(d)}<p class="q-sub">Mit Foto und Verbrauch rechnen wir vor dem Rückruf genauer.</p></div>` : '');
     const nav = `<p class="q-err q-err-all" role="alert">${err.all || ''}</p><div class="q-nav${n > 1 ? ' two' : ''}">${n > 1 ? `<button class="btn btn-outline" type="button" data-back aria-label="Zurück">${ic('back')}</button>` : ''}<button class="btn btn-primary" type="submit">${step === 7 ? 'Kostenloses Festpreis-Angebot anfordern' : 'Weiter ' + ic('arrow')}</button></div>`;
     const micro = step === 7 ? '<p class="quiz-micro">Kein Spam, keine Weitergabe an Dritte. <b>Rückruf innerhalb von 2&nbsp;Stunden</b> (Mo–Fr). Es gilt unsere <a href="#datenschutz">Datenschutzerklärung</a>.</p>' : '<p class="quiz-micro">Kostenlos und unverbindlich · <b>Rückruf innerhalb von 2&nbsp;Stunden</b> (Mo–Fr)</p>';
-    return head + title + note + body + nav + (o.frame && step !== 7 ? '' : micro) + `<p class="q-chatline">${ic('chat', 'ic-16')}<span>${step > 1 || o.frame ? '<button type="button" data-chat>Lieber im Chat?</button> Der Celer-Assistent füllt die Anfrage mit Ihnen aus. Vor dem Absenden bestätigen Sie alles.' : ''}</span></p>`;
+    return head + title + note + body + nav + (o.frame && step !== 7 ? '' : micro);
   };
   return { STEPS, SAMPLE, render, path, plzIn, plzLine, ic, big, esc };
 })();
@@ -92,7 +92,6 @@ if (typeof document !== 'undefined') (() => {
   const go = el => el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   const pick = (els, el, a = 'aria-selected') => els.forEach(e => e.setAttribute(a, e === el));
   if (Q.get('lp')) document.body.classList.add('lp-mode');
-  if (Q.get('frame')) $$('.chat-launcher').forEach(e => e.remove());
 
   /* ---------- Quiz ---------- */
   const quizzes = $$('[data-quiz]').map(form => {
@@ -119,7 +118,6 @@ if (typeof document !== 'undefined') (() => {
     box.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if ('back' in b.dataset) return move(-1);
-      if ('chat' in b.dataset) return openChat();
       if ('clear' in b.dataset) { st.d.note = ''; return draw(); }
       if (b.dataset.tag) { st.d.tag = +b.dataset.tag; draw(); $(`[data-tag="${st.d.tag}"]`, box).focus(); return; }
       const { k, v } = b.dataset; if (!k) return;
@@ -156,7 +154,7 @@ if (typeof document !== 'undefined') (() => {
     b.parentNode.addEventListener('focusout', e => { if (desk() && e.relatedTarget && !b.parentNode.contains(e.relatedTarget)) b.setAttribute('aria-expanded', 'false'); });
   });
   if (nav) {
-    addEventListener('keydown', e => { if (e.key !== 'Escape') return; const o = tops.find(b => b.getAttribute('aria-expanded') === 'true'); const bg = $('.burger'); const was = nav.classList.contains('open'); closeMenus(); closeChat(); if (o && desk()) o.focus(); else if (was) bg.focus(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape') return; const o = tops.find(b => b.getAttribute('aria-expanded') === 'true'); const bg = $('.burger'); const was = nav.classList.contains('open'); closeMenus(); if (o && desk()) o.focus(); else if (was) bg.focus(); });
     nav.addEventListener('click', e => { if (e.target.closest('a')) closeMenus(); });
     document.addEventListener('click', e => { if (desk() && !e.target.closest('.nav')) closeMenus(); });
     $('.burger').addEventListener('click', e => { const o = nav.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); document.body.classList.toggle('nav-open', o); });
@@ -277,25 +275,4 @@ if (typeof document !== 'undefined') (() => {
     const calc = () => { const k = +kw.value, a = sp.checked ? k * 250 : 0, b = zs.checked ? 750 : 0; $('.fr-kw', fr).textContent = k + ' kWp'; kw.setAttribute('aria-valuetext', k + ' Kilowatt-Peak'); kw.style.setProperty('--p', (k - 2) / 17 * 100 + '%'); $('.fr-sum', fr).textContent = e(a + b); $('.fr-a', fr).textContent = e(a); $('.fr-b', fr).textContent = e(b); $('.fr-hint', fr).hidden = sp.checked; $('.fr-cta', fr).dataset.ask = a + b ? `SolarPLUS: ${e(a + b)} bei ${k} kWp` : 'Förderung prüfen'; };
     [kw, sp, zs].forEach(x => x.addEventListener('input', calc)); calc();
   }
-
-  /* ---------- Chat path: same questions, summary before sending ---------- */
-  const chat = $('.cchat'); let cs, chatFrom;
-  const bot = t => `<div class="cb-in">${t}</div>`, me = t => `<div class="cb-me">${esc(t)}</div>`;
-  function chatNext() {
-    const log = $('.cc-log', chat), ans = $('.cc-ans', chat), order = [[1, 0], [2, 0], [2, 1], [3, 0], [4, 0], [6, 0], [6, 1]].filter(([s]) => CelerQuiz.path(cs.d).includes(s)), q = order[cs.i];
-    if (!q) { const d = cs.d; log.innerHTML += bot('Danke. Bitte prüfen Sie Ihre Angaben. Gesendet wird erst, wenn Sie im nächsten Schritt bestätigen.') + `<dl class="spec cc-sum">${[['Vorhaben', d.plan], ['Gebäude', d.haus], ['Eigentümer', d.eigen], ['Dach', d.dach], ['Haushalt', d.pers], ['Priorität', d.prio], ['Start', d.start]].filter(r => r[1]).map(r => `<div class="spec-row"><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>`; ans.innerHTML = '<button type="button" class="btn btn-primary btn-block" data-fin>Angaben prüfen und absenden</button>'; }
-    else { const S = CelerQuiz.STEPS[q[0]], g = S.g[q[1]]; log.innerHTML += bot(g.q || S.t); ans.innerHTML = g.o.filter(o => o[1] !== 'kwh').map(o => `<button type="button" class="q-chip" data-k="${g.k}" data-v="${o[0]}">${o[0]}</button>`).join(''); }
-    log.scrollTop = 1e6; const b = $('button', ans); if (b) b.focus({ preventScroll: true });
-  }
-  function openChat() { if (!chat) return; chatFrom = document.activeElement; chat.hidden = false; if (!cs) { cs = { i: 0, d: {} }; $('.cc-log', chat).innerHTML = bot('Guten Tag, ich bin der Celer-Assistent, eine KI. Ich fülle die Anfrage mit Ihnen aus.'); chatNext(); } else { const b = $('.cc-ans button', chat); if (b) b.focus(); } }
-  function closeChat() { if (chat && !chat.hidden) { chat.hidden = true; if (chatFrom && chatFrom.isConnected) chatFrom.focus({ preventScroll: true }); } }
-  if (chat) {
-    $('.cc-x', chat).addEventListener('click', closeChat);
-    $('.cc-ans', chat).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !cs) return; if ('fin' in b.dataset) { Object.assign(hero.st.d, cs.d); hero.st.step = 7; hero.st.err = {}; cs = null; chat.hidden = true; hero.draw(); go(hero.form); $('.quiz-title', hero.form).focus({ preventScroll: true }); return; } cs.d[b.dataset.k] = b.dataset.v; cs.i++; $('.cc-log', chat).innerHTML += me(b.dataset.v); chatNext(); });
-  }
-  $$('[data-openchat]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openChat(); }));
-
-  /* ---------- Launcher ---------- */
-  const cl = $('.chat-launcher'), hs = $('.hero');
-  if (cl && hs) new IntersectionObserver(e => cl.classList.toggle('show', !e[0].isIntersecting)).observe(hs);
 })();
