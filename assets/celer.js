@@ -92,7 +92,7 @@ if (typeof document !== 'undefined') (() => {
   const go = el => el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   const pick = (els, el, a = 'aria-selected') => els.forEach(e => e.setAttribute(a, e === el));
   if (Q.get('lp')) document.body.classList.add('lp-mode');
-  if (Q.get('frame')) $$('.cookie-bar, .chat-launcher').forEach(e => e.remove());
+  if (Q.get('frame')) $$('.chat-launcher').forEach(e => e.remove());
 
   /* ---------- Quiz ---------- */
   const quizzes = $$('[data-quiz]').map(form => {
@@ -295,8 +295,7 @@ if (typeof document !== 'undefined') (() => {
   }
   $$('[data-openchat]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); openChat(); }));
 
-  /* ---------- Cookie bar, launcher ---------- */
-  $$('.cookie-bar button').forEach(b => b.addEventListener('click', () => b.closest('.cookie-bar').remove()));
+  /* ---------- Launcher ---------- */
   const cl = $('.chat-launcher'), hs = $('.hero');
   if (cl && hs) new IntersectionObserver(e => cl.classList.toggle('show', !e[0].isIntersecting)).observe(hs);
 })();
